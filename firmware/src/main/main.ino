@@ -86,7 +86,7 @@ bool calculateIK(float x, float y, float z) {
   float ang_b = (z > 0) ? acos(z / rside) : asin(rrot / rside);
   if (z > 0) theta2 = ang_b - ang_a;
   else       theta2 = PI - ang_b - ang_a;
-  theta3 = theta3 + theta2; 
+theta3 = theta3 + theta2; 
   return true;
 }
 
@@ -115,7 +115,6 @@ void serialEvent() {
 void parseCoordinates(String cmd) {
   int c1 = cmd.indexOf(',');
   int c2 = cmd.indexOf(',', c1 + 1);
-  
   if (c1 > 0 && c2 > 0) {
     float x = cmd.substring(0, c1).toFloat();
     float y = cmd.substring(c1 + 1, c2).toFloat();
