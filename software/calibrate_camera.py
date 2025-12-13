@@ -1,116 +1,100 @@
 import numpy as np
 import cv2
-import json
+import cv2.aruco as aruco
 import sys
-from pathlib import Path
 
-# PATH CONFIGURATION (NORMALIZED)
-# Get the absolute path of the current script file
-FILE_PATH = Path(__file__).resolve()
+SQUARES_X = 5     
+SQUARES_Y = 7     
+SQUARE_LENGTH = 0.035
+MARKER_LENGTH = 0.021 
 
-# Get the directory containing this script (usually the 'software' folder)
-SOFTWARE_DIR = FILE_PATH.parent
+ARUCO_DICT_TYPE = aruco.DICT_6X6_250 
 
-# Define the absolute path where the configuration file will be saved
-CONFIG_FILE_PATH = SOFTWARE_DIR / "camera_config.json"
+def calibrate_camera_robust():
+    dictionary = aruco.getPredefinedDictionary(ARUCO_DICT_TYPE)
+    try:
+        board = aruco.CharucoBoard((SQUARES_X, SQUARES_Y), SQUARE_LENGTH, MARKER_LENGTH, dictionary)
+        detector = aruco.CharucoDetector(board)
+    except AttributeError:
+        board = aruco.CharucoBoard_create(SQUARES_X, SQUARES_Y, SQUARE_LENGTH, MARKER_LENGTH, dictionary)
+        detector = None 
 
-# CAMERA CONFIGURATION
-# 1. Number of inner corners (intersections) on the chessboard
-# NOTE: Count these carefully (rows, columns)
-CHECKERBOARD = (9, 6) 
+    cap = cv2.VideoCapture(0) 
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
 
-# 2. Actual physical size of one square (in mm)
-# NOTE: Measure precisely using a caliper
-SQUARE_SIZE = 24.0 
+    print("2. Nhấn 'c' để chụp mẫu (Cần > 15 mẫu).")
+    print("3. Nhấn 'k' để bắt đầu tính toán.")
+    print("4. Nhấn 'q' để thoát.")
 
-# Termination criteria for the corner sub-pixel algorithm
-criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.001)
-
-# Prepare 3D object points (real-world coordinates) like (0,0,0), (1,0,0), (2,0,0) ...
-objp = np.zeros((CHECKERBOARD[0] * CHECKERBOARD[1], 3), np.float32)
-objp[:, :2] = np.mgrid[0:CHECKERBOARD[0], 0:CHECKERBOARD[1]].T.reshape(-1, 2)
-objp = objp * SQUARE_SIZE  # Scale by actual square size
-
-# Arrays to store object points and image points from all the images
-objpoints = [] # 3D points in real world space
-imgpoints = [] # 2D points in image plane
-
-# Open Camera (CAP_DSHOW is often used on Windows for faster initialization)
-cap = cv2.VideoCapture(0, cv2.CAP_DSHOW) 
-cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640) 
-cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-
-print(f"--- RUNNING AT: {SOFTWARE_DIR} ---")
-print("1. Place the chessboard in front of the camera.")
-print("2. Press 'S' to capture (Need about 15-20 images).")
-print("3. Press 'Q' to finish and start calculation.")
-
-count = 0
-
-while True:
-    ret, frame = cap.read()
-    if not ret: 
-        print("Error: Cannot read from Camera!")
-        break
-
-    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    all_charuco_corners = [] 
+    all_obj_points = []     
     
-    # Find the chess board corners
-    ret_corners, corners = cv2.findChessboardCorners(gray, CHECKERBOARD, None)
-    display_frame = frame.copy()
+    while True:
+        ret, frame = cap.read()
+        if not ret: break
+        
+        frame_copy = frame.copy()
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
-    # If found, add object points, image points (after refining them)
-    if ret_corners:
-        cv2.drawChessboardCorners(display_frame, CHECKERBOARD, corners, ret_corners)
-        cv2.putText(display_frame, "Ready to Capture (Press S)", (20, 40), 
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
-    else:
-        cv2.putText(display_frame, "Show Chessboard...", (20, 40), 
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+        if detector: 
+            charuco_corners, charuco_ids, _, _ = detector.detectBoard(frame)
+        else:
+            corners, ids, _ = aruco.detectMarkers(gray, dictionary)
+            if len(corners) > 0:
+                _, charuco_corners, charuco_ids = aruco.interpolateCornersCharuco(corners, ids, gray, board)
+            else:
+                charuco_corners = None
 
-    cv2.putText(display_frame, f"Captured: {count}", (20, 80), 
-                cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 255), 2)
+        if charuco_corners is not None and len(charuco_corners) > 0:
+            aruco.drawDetectedCornersCharuco(frame_copy, charuco_corners, charuco_ids, (0, 255, 0))
+            cv2.putText(frame_copy, f"Mau: {len(all_charuco_corners)}", (20, 40), 
+                        cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
-    cv2.imshow('Camera Calibration', display_frame)
-    key = cv2.waitKey(1) & 0xFF
+        cv2.imshow('Calibration Step', frame_copy)
+        key = cv2.waitKey(1) & 0xFF
 
-    # Capture logic
-    if key == ord('s') and ret_corners:
-        # Refine corner locations to sub-pixel accuracy
-        corners2 = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1), criteria)
-        objpoints.append(objp)
-        imgpoints.append(corners2)
-        count += 1
-        print(f" >> Captured image #{count}")
-    
-    elif key == ord('q'):
-        break
+        if key == ord('c'):
+            if charuco_corners is not None and len(charuco_corners) > 6:
+                print(f"-> Đã lấy mẫu thứ {len(all_charuco_corners) + 1}")
+                all_charuco_corners.append(charuco_corners)
+                board_corners = board.getChessboardCorners() 
+                obj_pts = board_corners[charuco_ids[:, 0]]
+                all_obj_points.append(obj_pts)
+                
+            else:
+                print("(!) Hình ảnh không rõ, cần ít nhất 6 góc.")
+        elif key == ord('k'):
+            if len(all_charuco_corners) < 15:
+                print("(!) Chưa đủ mẫu! Hãy chụp ít nhất 15 tấm.")
+                continue
+            print("\nĐang tính toán bằng cv2.calibrateCamera chuẩn...")
+            try:
+                img_size = frame.shape[:2][::-1]
+                ret, mtx, dist, rvecs, tvecs = cv2.calibrateCamera(
+                    all_obj_points, all_charuco_corners, img_size, None, None
+                )
+                print("\n" + "="*40)
+                print(f"KẾT QUẢ CALIBRATION (Sai số RMS: {ret:.4f})")
+                print("="*40)
+                print("1. CAMERA MATRIX (mtx):")
+                print(np.array_repr(mtx))
+                print("\n2. DISTORTION COEFFS (dist):")
+                print(np.array_repr(dist))
+                print("="*40 + "\n")
 
-cap.release()
-cv2.destroyAllWindows()
+                break
+                
+            except Exception as e:
+                print("Lỗi tính toán:", e)
+                import traceback
+                traceback.print_exc()
 
-# --- CALCULATION AND SAVING ---
-if count > 10:
-    print("\nCalculating... (Please wait)")
-    # Calibrate camera
-    ret, mtx, dist, rvecs, tvecs = cv2.calibrateCamera(objpoints, imgpoints, gray.shape[::-1], None, None)
+        elif key == ord('q'):
+            break
 
-    print("\n--- RESULTS ---")
-    print(f"Reprojection Error: {ret}")
-    
-    # Prepare data for JSON saving
-    data = {
-        "camera_matrix": mtx.tolist(),
-        "dist_coeff": dist.tolist(),
-        "error": ret,
-        "square_size": SQUARE_SIZE, # Saved for future reference
-        "img_size": (640, 480)
-    }
-    
-    # Save to JSON using the absolute path defined earlier
-    with open(CONFIG_FILE_PATH, "w") as f:
-        json.dump(data, f, indent=4) # indent=4 makes the file human-readable
-    
-    print(f"\n[SUCCESS] Configuration saved at:\n{CONFIG_FILE_PATH}")
-else:
-    print("\n[FAILED] Too few images (<10). Please run again.")
+    cap.release()
+    cv2.destroyAllWindows()
+
+if __name__ == "__main__":
+    calibrate_camera_robust()

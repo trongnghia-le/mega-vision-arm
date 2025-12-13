@@ -38,12 +38,12 @@ void setup() {
   stepperX.setMaxSpeed(1000.0); stepperX.setAcceleration(500.0);
   stepperY.setMaxSpeed(1000.0); stepperY.setAcceleration(500.0);
   stepperZ.setMaxSpeed(1000.0); stepperZ.setAcceleration(500.0);
-  Serial.println(">>> BAT DAU QUA TRINH VE HOME (HOMING)...");
+  Serial.println("started going home");
   homeAxis(&stepperZ, LIMIT_Z_PIN, -1);
   homeAxis(&stepperY, LIMIT_Y_PIN, -1);
   homeAxis(&stepperX, LIMIT_X_PIN, -1);
-  Serial.println(">>> VE HOME HOAN TAT! ROBOT SAN SANG.");
-  Serial.println("Nhap toa do: X,Y,Z (VD: 100,100,50)");
+  Serial.println("ready");
+  Serial.println("enter: X,Y,Z (ex: 100,100,50)");
 }
 
 void homeAxis(AccelStepper* stepper, int limitPin, int direction) {
@@ -71,7 +71,7 @@ bool calculateIK(float x, float y, float z) {
   float rrot = rrot_ee - END_EFFECTOR_OFFSET; 
   float rside = hypot(rrot, z);         
   if (rside > (LOW_SHANK_LENGTH + HIGH_SHANK_LENGTH)) {
-    Serial.println("LOI: Toa do ngoai tam voi!");
+    Serial.println("error, out of reach!");
     return false;
   }
   float rside_2 = sq(rside);
@@ -95,7 +95,7 @@ void runToCoords(float x, float y, float z) {
     long s1 = theta1 * STEPS_PER_RAD;
     long s2 = theta2 * STEPS_PER_RAD;
     long s3 = theta3 * STEPS_PER_RAD;
-    Serial.print("MOVING -> Steps: ");
+    Serial.print("moving -> steps: ");
     Serial.print(s1); Serial.print(", ");
     Serial.print(s2); Serial.print(", ");
     Serial.println(s3);
