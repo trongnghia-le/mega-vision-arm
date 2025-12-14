@@ -4,31 +4,37 @@ import os
 
 class CameraConfig:
     def __init__(self, filename="camera_config.json"):
-        # 1. Lấy đường dẫn của file code hiện tại (utils/config_loader.py)
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        
-        # 2. Đi ngược ra folder cha ('software') rồi vào folder 'config'
-        # Cấu trúc: software/utils/../config/filename
-        project_root = os.path.dirname(current_dir) # Lùi lại 1 cấp
-        config_path = os.path.join(project_root, "config", filename)
-        
         self.mtx = None
         self.dist = None
+        current_file_path = os.path.abspath(__file__)
+        current_dir = os.path.dirname(current_file_path) 
+        software_dir = os.path.dirname(current_dir)   
+        project_root = os.path.dirname(software_dir)     
+        possible_paths = [
+            os.path.join(project_root, "config", filename),
+            os.path.join(software_dir, "config", filename),
+            filename
+        ]
+        self.config_path = None
         
-        print(f"[DEBUG] Đang tìm file config tại: {config_path}")
+        for path in possible_paths:
+            if os.path.exists(path):
+                self.config_path = path
+                break
         
-        if not os.path.exists(config_path):
-            raise FileNotFoundError(f"Lỗi: Không tìm thấy file {filename} trong thư mục 'config'!")
-            
-        self._load_config(config_path)
+        if self.config_path is None:
+            print(f"[LỖI] Không tìm thấy {filename}. Đã tìm tại:")
+            for p in possible_paths: print(f" - {p}")
+            raise FileNotFoundError("Vui lòng kiểm tra lại vị trí file config.")
+
+        print(f"[INFO] Load Config tại: {self.config_path}")
+        self._load_config(self.config_path)
 
     def _load_config(self, path):
         with open(path, 'r') as f:
             data = json.load(f)
-        
         self.mtx = np.array(data["camera_matrix"], dtype=np.float32)
         self.dist = np.array(data["dist_coeffs"], dtype=np.float32)
-        print(f"[OK] Đã load cấu hình Camera (RMS: {data['metadata']['rms_error']})")
 
     def get_calibration_data(self):
         return self.mtx, self.dist
