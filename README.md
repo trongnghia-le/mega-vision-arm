@@ -31,7 +31,8 @@ The system detects target objects, estimates their real-world 3D coordinates via
 
 ## 🎥 Demo
 
-[![Watch the video](https://img.youtube.com/vi/watch?v=eFbIRL3UvZc/maxresdefault.jpg)](https://youtube.com/shorts/dcI-ZtITQJc?feature=share)
+[![Demo Video](https://img.youtube.com/vi/eFbIRL3UvZc/maxresdefault.jpg)](https://youtube.com/shorts/dcI-ZtITQJc)
+
 
 ### Key Features
 
