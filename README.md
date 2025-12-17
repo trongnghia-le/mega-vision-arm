@@ -5,31 +5,41 @@
 ![Arduino](https://img.shields.io/badge/Firmware-C%2B%2B-00979D)
 ![YOLOv8](https://img.shields.io/badge/AI-YOLOv8-purple)
 
-> **An intelligent, vision-based pick-and-place robotic system capable of detecting objects, calculating real-world coordinates, and executing precise movements using Inverse Kinematics.**
+> **An intelligent vision-based pick-and-place robotic system capable of detecting objects, estimating real-world coordinates, and executing precise motions using Inverse Kinematics (IK).**
 
 ---
 
 ## 📖 Table of Contents
-- [Overview](#-overview)
-- [System Architecture](#-system-architecture)
-- [Hardware Specs](#-hardware-specs)
-- [Software Stack](#-software-stack)
-- [Installation & Setup](#-installation--setup)
-- [Configuration Guide](#-configuration-guide)
-- [Usage](#-usage)
-- [Project Structure](#-project-structure)
+* [Demo](#-demo)
+* [Overview](#-overview)
+* [System Architecture](#-system-architecture)
+* [Hardware Specifications](#-hardware-specifications)
+* [Software Stack](#-software-stack)
+* [Installation & Setup](#-installation--setup)
+* [Configuration Guide](#-configuration-guide)
+* [Usage](#-usage)
+* [Project Structure](#-project-structure)
+* [Safety Notes](#-safety-notes)
+* [Contributing](#-contributing)
 
 ---
-
 ## 🔭 Overview
-This project integrates Computer Vision (YOLOv8) with a custom-built 4-DOF robotic arm. The system is designed to identify specific objects on a shelf, calculate their 3D spatial coordinates, and autonomously retrieve them.
 
-**Key Features:**
-* **Object Detection:** Real-time detection using custom-trained YOLOv8 model.
-* **Inverse Kinematics:** Custom C++ engine for precise 4-axis control (Base, Shoulder, Elbow, Wrist).
-* **Configurable Environment:** Fully data-driven architecture using JSON files for shelf geometry and robot settings.
-* **Smooth Motion:** Synchronized multi-stepper control using `AccelStepper` and `MultiStepper`.
-* **Hand-Eye Calibration:** Support for Eye-in-Hand coordinate transformation.
+This project integrates **Computer Vision (YOLOv8)** with a custom-built **4-DOF robotic arm** to perform autonomous pick-and-place operations.
+
+The system detects target objects, estimates their real-world 3D coordinates via camera calibration and hand–eye transformation, and computes joint commands using a custom inverse kinematics engine running on an Arduino-based controller.
+
+## 🎥 Demo
+
+[![Watch the video](https://img.youtube.com/vi/watch?v=eFbIRL3UvZc/maxresdefault.jpg)](https://youtube.com/shorts/dcI-ZtITQJc?feature=share)
+
+### Key Features
+
+* **Real-Time Object Detection** using a custom-trained YOLOv8 model
+* **Custom Inverse Kinematics Engine** for 4-DOF (Base, Shoulder, Elbow, Wrist)
+* **Data-Driven Configuration** via JSON (no firmware re-upload required)
+* **Smooth Motion Planning** using `AccelStepper` and `MultiStepper`
+* **Eye-in-Hand Calibration** support for accurate coordinate transformation
 
 ---
 
@@ -37,47 +47,184 @@ This project integrates Computer Vision (YOLOv8) with a custom-built 4-DOF robot
 
 ```mermaid
 graph LR
-    A[Camera Input] -->|Image| B(YOLOv8 Model)
-    B -->|Pixel Coords| C(Vision Processor)
-    C -->|Real World Coords| D[Python Controller]
-    D -->|G-Code/Commands| E[Arduino Firmware]
+    A[Camera Input] -->|Image| B[YOLOv8 Model]
+    B -->|Pixel Coordinates| C[Vision Processor]
+    C -->|Real-World Coordinates| D[Python Controller]
+    D -->|Motion Commands| E[Arduino Firmware]
     E -->|Step/Dir Signals| F[Stepper Motors]
-🛠 Hardware SpecsComponentDescriptionControllerArduino Uno R3ShieldCNC Shield V3DriversA4988 / DRV8825Motors4x NEMA 17 Stepper MotorsEnd-EffectorSG90/MG996R Servo GripperCameraWebcam / Intel RealSense (Mounted Eye-in-Hand)Power Supply12V 5A DC AdapterPinout Configuration (CNC Shield V3)AxisStep PinDir PinLimit SwitchBase (X)259Shoulder (Y)3610Elbow (Z)4711Wrist (A)1213N/AGripper11 (PWM)N/AN/A💻 Software Stack1. Firmware (Arduino)Modular C++ architecture ensuring low latency and high reliability.Libraries: AccelStepper, Servo, MultiStepper.Modules:Kinematics.h: Mathematical engine for Inverse Kinematics.Commander.cpp: Serial command parser.RobotArm.cpp: Motion control logic.2. Brain (Python)Ultralytics YOLOv8: For robust object detection.OpenCV: Image processing and calibration.Pyserial: Communication with the microcontroller.Numpy: Matrix transformations.🚀 Installation & Setup1. Firmware SetupOpen arduino_firmware/Main.ino in Arduino IDE.Install required library: AccelStepper.Configure your specific motor parameters in config.h (See Calibration section).Upload to Arduino Uno.2. Python EnvironmentBash# Clone the repository
-git clone [https://github.com/yourusername/smart-robotic-arm.git](https://github.com/yourusername/smart-robotic-arm.git)
+```
 
-# Navigate to python folder
+---
+
+## 🛠 Hardware Specifications
+
+| Component       | Description                                |
+| --------------- | ------------------------------------------ |
+| Controller      | Arduino Mega                               |
+| Motor Driver    | TB6600                                     |
+| Switch          | 6 x limit switch, swich 15A                |
+| Motors          | 4 × NEMA 17 Stepper Motors                 |
+| End-Effector    | 28BYJ-48 Stepper Motor + Driver ULN2003    |
+| Camera          | USB Webcam / Intel RealSense (Eye-in-Hand) |
+| Power Supply    | 24V 10A DC Adapter                         |
+
+### CNC Shield V3 Pinout
+
+| Axis         | Step Pin | Dir Pin | Limit Switch |
+| ------------ | -------- | ------- | ------------ |
+| Base (X)     | 2        | 5       | 9            |
+| Shoulder (Y) | 3        | 6       | 10           |
+| Elbow (Z)    | 4        | 7       | 11           |
+| Wrist (A)    | 12       | 13      | N/A          |
+| Gripper      | 11 (PWM) | N/A     | N/A          |
+
+---
+
+## 💻 Software Stack
+
+### 1. Firmware (Arduino / C++)
+
+Low-level real-time motion control with modular architecture.
+
+**Libraries**
+
+* AccelStepper
+* MultiStepper
+* Servo
+
+**Modules**
+
+* `Kinematics.h` – Inverse kinematics mathematics
+* `RobotArm.cpp` – Motion planning and execution
+* `Commander.cpp` – Serial command protocol
+* `config.h` – Hardware configuration and limits
+
+### 2. High-Level Controller (Python)
+
+Responsible for perception, planning, and communication.
+
+**Technologies**
+
+* Ultralytics YOLOv8 – Object detection
+* OpenCV – Image processing & calibration
+* NumPy – Matrix and coordinate transformations
+* PySerial – Arduino communication
+
+---
+
+## 🚀 Installation & Setup
+
+### 1. Firmware Setup
+
+1. Open `arduino_firmware/Main.ino` in Arduino IDE
+2. Install required libraries: `AccelStepper`, `MultiStepper`
+3. Configure motor parameters and pin mapping in `config.h`
+4. Upload firmware to Arduino Uno
+
+### 2. Python Environment
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/smart-robotic-arm.git
+
+# Navigate to Python controller
 cd python_brain
 
 # Install dependencies
 pip install -r requirements.txt
-📝 Configuration GuideThis project uses a Data-Driven Approach. You don't need to re-upload code to change settings.1. robot_setting.jsonDefines the physical relationship between the camera and the gripper (Hand-Eye Calibration) and safety limits.JSON"hand_eye_transform": {
-  "x": 45.0,  // Camera offset relative to gripper center
+```
+
+---
+
+## 📝 Configuration Guide
+
+This project follows a **data-driven configuration approach**. Most system parameters can be modified without recompiling firmware.
+
+### 1. `robot_setting.json`
+
+Defines hand–eye calibration and workspace safety limits.
+
+```json
+"hand_eye_transform": {
+  "x": 45.0,
   "y": 0.0,
   "z": -35.0
 }
-2. shelf_info.jsonDefines the environment map.JSON"shelf_A": {
+```
+
+### 2. `shelf_info.json`
+
+Defines the environment layout and shelf geometry.
+
+```json
+"shelf_A": {
   "position_base": [300, 0, 0],
   "levels": {
     "level_1_height": 100.0
   }
 }
-🕹 UsageConnect Hardware: Plug in the Arduino and Power Supply.Run Controller:Bashpython main_controller.py
-Command Flow:The system initializes and performs HOMING.Camera scans for objects.Upon detection, coordinates are transformed.Robot executes the pick-and-place routine.📂 Project StructurePlaintext├── arduino_firmware/       # C++ Code for Microcontroller
-│   ├── Main.ino            # Entry point
-│   ├── config.h            # Hardware pinout & settings
-│   ├── Kinematics.h        # Inverse Kinematics Math
-│   ├── RobotArm.cpp        # Motion Logic
-│   └── Commander.cpp       # Serial Protocol Handler
+```
+
+---
+
+## 🕹 Usage
+
+1. **Connect Hardware**
+
+   * Power the CNC shield and Arduino
+   * Connect the camera to the host PC
+
+2. **Run the Controller**
+
+```bash
+python main_controller.py
+```
+
+3. **Execution Flow**
+
+   * System performs homing sequence
+   * Camera scans for target objects
+   * Pixel coordinates are transformed into real-world coordinates
+   * Inverse kinematics computes joint commands
+   * Robot executes the pick-and-place routine
+
+---
+
+## 📂 Project Structure
+
+```plaintext
+├── arduino_firmware/        # Microcontroller firmware
+│   ├── Main.ino
+│   ├── config.h
+│   ├── Kinematics.h
+│   ├── RobotArm.cpp
+│   └── Commander.cpp
 │
-├── config_files/           # JSON Configuration
-│   ├── camera_config.json  # Intrinsic Matrix
-│   ├── robot_setting.json  # Hand-Eye & Safety
-│   └── shelf_info.json     # Environment Map
+├── config_files/            # JSON configuration files
+│   ├── camera_config.json
+│   ├── robot_setting.json
+│   └── shelf_info.json
 │
-├── python_brain/           # Computer Vision & Logic
-│   ├── models/             # YOLO Weights (.pt)
-│   ├── robot_interface.py  # Serial Wrapper
-│   └── main_controller.py  # Main Script
+├── python_brain/            # Vision and high-level logic
+│   ├── models/
+│   ├── robot_interface.py
+│   └── main_controller.py
 │
 └── README.md
-⚠️ Safety NotesAlways keep your hand on the power switch during initial tests.Ensure safety_limits in robot_setting.json matches your physical workspace to avoid collisions.🤝 ContributingPull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+```
+
+---
+
+## ⚠️ Safety Notes
+
+* Always keep a physical emergency power cutoff during testing
+* Verify `safety_limits` in `robot_setting.json` before autonomous runs
+* Perform initial tests at reduced speed
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome.
+
+For major changes, please open an issue first to discuss the proposed modification.
