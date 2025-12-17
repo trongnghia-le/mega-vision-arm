@@ -1,8 +1,26 @@
-opencv-python
-numpy
-torch
-torchvision
-ultralytics
-pyserial
-imutils
-Pillow
+# Computer Vision & AI
+# Thư viện chính để chạy mô hình YOLOv8 (Object Detection)
+# Tự động cài đặt kèm: torch, torchvision, pandas, matplotlib...
+ultralytics>=8.1.0
+
+# Thư viện xử lý ảnh, mở Camera, biến đổi hình học (OpenCV)
+# Dùng bản headless nếu chạy trên server không màn hình, nhưng ở đây ta cần imshow nên dùng bản thường
+opencv-python>=4.8.0
+
+# Hardware Communication
+# Giao tiếp Serial gửi G-code xuống Arduino
+pyserial>=3.5
+
+# Mathematics & Coordinate Systems 
+# Xử lý ma trận, tính toán vector, homography (Linear Algebra)
+numpy>=1.24.0
+
+# Hỗ trợ tính toán ma trận xoay 3D (Rotation Matrix/Euler Angles)
+# Cần thiết khi tính toán Hand-Eye Calibration nâng cao
+scipy>=1.10.0
+
+# Configuration & Data 
+# Hỗ trợ đọc file cấu hình YAML (chuẩn config của YOLO)
+PyYAML>=6.0
+
+# (Lưu ý: Thư viện 'json' để đọc file config robot là có sẵn trong Python, không cần cài)

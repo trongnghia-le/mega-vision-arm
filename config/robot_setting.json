@@ -1,0 +1,41 @@
+{
+  "connection": {
+    "port": "COM3", 
+    "baudrate": 115200,
+    "timeout": 1.0
+  },
+
+  "hand_eye_transform": {
+    "description": "Khoảng cách từ Tâm Camera đến Tâm Kẹp (End-Effector)",
+    "mode": "eye_in_hand", 
+    "units": "mm",
+    "translation": {
+      "x": 45.0, 
+      "y": 0.0,
+      "z": -35.0
+    },
+    "rotation_euler": {
+      "roll": 0.0,
+      "pitch": 0.0,
+      "yaw": 0.0
+    }
+  },
+
+  "safety_limits": {
+    "description": "Giới hạn mềm để Python chặn lệnh nguy hiểm trước khi gửi",
+    "max_reach_radius": 350.0,
+    "min_z_height": 10.0,
+    "max_z_height": 300.0,
+    "axis_limits": {
+        "base_min": -90, "base_max": 90,
+        "pitch_min": -100, "pitch_max": 0
+    }
+  },
+
+  "home_position": {
+    "x": 150.0,
+    "y": 0.0,
+    "z": 200.0,
+    "pitch": 0.0
+  }
+}
